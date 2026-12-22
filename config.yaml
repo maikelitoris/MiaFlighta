@@ -32,6 +32,12 @@ airports:
 trips:
   - {outbound: 2027-01-29, back: 2027-02-01}   # Fri 29 Jan -> Mon 1 Feb 2027 (Portugal <-> Kraków)
 
+# One-way flights on specific days, each sent as its own Telegram message after every
+# cloud run: the cheapest flight per day, whatever the budget. A message stops by itself
+# after date_to; remove the entry to stop it sooner.
+extra_messages:
+  - {title: "Mia's flight", origin: OPO, destination: KRK, date_from: 2027-01-02, date_to: 2027-01-03}
+
 # Weekend finder: every Fri -> Mon weekend in the window, the cheapest place where
 # you and Mia can both fly (any Ryanair destination in Europe), plus one visiting
 # the other. One request per airport per weekend (12 weekends x 3 airports = 36).

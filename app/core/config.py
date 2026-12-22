@@ -90,6 +90,23 @@ class WeekendFinderConfig(BaseModel):
     max_requests_per_run: int = Field(60, ge=1, le=250)
 
 
+class ExtraMessageConfig(BaseModel):
+    """A one-way flight on fixed days that gets its own Telegram message."""
+
+    title: str
+    origin: str
+    destination: str
+    date_from: date
+    date_to: date
+    passengers: int = Field(1, ge=1, le=9)
+
+    @model_validator(mode="after")
+    def _order(self) -> "ExtraMessageConfig":
+        if self.date_to < self.date_from:
+            raise ValueError("extra_messages: date_to is before date_from")
+        return self
+
+
 class TransferCost(BaseModel):
     amount: float = Field(ge=0)
     note: str = ""
@@ -168,6 +185,7 @@ class AppConfig(BaseModel):
     airports: list[AirportConfig] = []
     routes: RoutesConfig = RoutesConfig()
     trips: list[TripConfig] = []
+    extra_messages: list[ExtraMessageConfig] = []
     weekend_finder: WeekendFinderConfig = WeekendFinderConfig()
     transfer_costs: dict[str, TransferCost] = {}
     providers: dict[str, ProviderConfig] = {"travelpayouts": ProviderConfig()}

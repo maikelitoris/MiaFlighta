@@ -128,12 +128,13 @@ def cmd_cloud_run(args) -> int:
     when due), then exit. Rolling routes are switched off: only the listed trips run."""
     from app.context import build_context
     from app.scheduler.scheduler import scheduled_tick
-    from app.services import trips
+    from app.services import extra_messages, trips
 
     ctx = build_context()
     with ctx.session_factory() as s:
         trips.disable_rolling_routes(s)
         added, disabled = trips.sync_trips_from_config(s, ctx.config)
+        extra_messages.ensure_searches(s, ctx.config)
         watched = [t for t in trips.list_trips(s) if t.enabled]
     print(f"Trips from config.yaml: {len(watched)} watched ({added} route searches added, {disabled} trips switched off)")
     if not ctx.notifier.configured:
@@ -142,6 +143,13 @@ def cmd_cloud_run(args) -> int:
     # now even if it already ran today (scheduled runs keep its once-a-day pace).
     force_finder = os.environ.get("FORCE_FINDER", "").lower() in ("1", "true", "yes")
     summary = scheduled_tick(ctx.search_service, force=True, force_finder=force_finder)
+    try:
+        with ctx.session_factory() as s:
+            extra = extra_messages.send_all(s, ctx.config, ctx.notifier)
+        if extra:
+            print(f"Extra messages: {', '.join(extra)}")
+    except Exception:  # must not hide the search result below
+        log.exception("Sending the extra messages failed")
     if summary is None:
         print("Search crashed — see the log above.")
         return 1
